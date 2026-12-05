@@ -14,15 +14,15 @@
 
     <div class="sidebar">
         <h2 class="subtitle-functions">Menú Principal</h2>
-<ul>
-    <li><a href="{{ route('menu.index') }}">Inicio</a></li>
-    <li><a href="{{ route('usuario.index') }}">Administración</a></li>
-    <li><a href="{{ route('arma.index') }}">Armamento</a></li>
-    <li><a href="{{ route('menu.index') }}">Novedades</a></li>
-    <li><a href="{{ route('menu.index') }}">Inventario</a></li>
-    <li><a href="{{ route('menu.index') }}">Reportes</a></li>
-    <li><a href="{{ route('logout') }}">Cerrar sesión</a></li>
-</ul>
+        <ul>
+            <li><a href="{{ route('menu.index') }}">Inicio</a></li>
+            <li><a href="{{ route('menu.admin') }}">Administración</a></li>
+            <li><a href="{{ route('menu.revista') }}">Revista Armamento</a></li>
+            <li><a href="{{ route('menu.novedades') }}">Novedades</a></li>
+            <li><a href="{{ route('menu.inventario') }}">Inventario</a></li>
+            <li><a href="{{ route('menu.reportes') }}">Reportes</a></li>
+            <li><a href="{{ route('logout') }}">Cerrar sesión</a></li>
+        </ul>
     </div>
 
     @yield('content')

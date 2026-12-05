@@ -4,60 +4,76 @@ namespace App\Http\Controllers;
 
 use App\Models\Novedad;
 use App\Models\TipoNovedad;
-use App\Models\Auditoria;
+use App\Support\Sira;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class NovedadController extends Controller
 {
-    public function index()
+    // Roles que pueden marcar una novedad como gestionada: 1 = Administrador, 3 = Encargado Logística
+    private const ROLES_GESTION = [1, 3];
+
+    public function index(Request $request)
     {
-        $novedad = Novedad::all();
-        $tipo_novedad = TipoNovedad::all();
-        return view('sira2novedad', compact('novedad', 'tipo_novedad'));
+        $estado = $request->query('estado');
+        $usuario = Sira::usuarioActual();
+
+        return view('novedad', [
+            'estado'          => $estado,
+            'novedades'       => Sira::novedades($estado),
+            'puedeGestionar'  => $usuario && in_array($usuario->id_rol, self::ROLES_GESTION),
+        ]);
+    }
+
+    public function crear()
+    {
+        $armas = DB::table('arma')
+            ->join('puesto', 'puesto.idPuesto', '=', 'arma.id_puesto')
+            ->join('cliente', 'cliente.idCliente', '=', 'puesto.id_cliente')
+            ->select('arma.idArma', 'arma.serial', 'puesto.nombre_puesto as puesto', 'cliente.razon_social as cliente')
+            ->orderBy('arma.serial')
+            ->get();
+
+        return view('novedad_form', [
+            'armas' => $armas,
+            'tipos' => TipoNovedad::orderBy('nombre_Tiponovedad')->get(),
+        ]);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'estado'         => 'required',
-            'idUsuario'      => 'required',
-            'id_Arma'        => 'required',
-            'idTipo_novedad' => 'required',
+        $datos = $request->validate([
+            'id_Arma'        => 'required|exists:arma,idArma',
+            'idTipo_novedad' => 'required|exists:tipo_novedad,idTipo_novedad',
+            'descripcion'    => 'required|max:200',
         ]);
 
-        $nuevaNovedad = Novedad::create($request->all());
-
-        Auditoria::create([
-            'codigo_auditoria'   => 'AUD-' . rand(100, 999),
-            'fecha_modificacion' => now()->toDateString(),
-            'campo_modificado'   => 'Creó novedad',
-            'idUsuario'          => $request->idUsuario,
-            'id_novedad'         => $nuevaNovedad->id_novedad,
+        $novedad = Novedad::create([
+            'estado'         => 'Pendiente',
+            'idUsuario'      => session('usuario_id'),
+            'id_Arma'        => $datos['id_Arma'],
+            'idTipo_novedad' => $datos['idTipo_novedad'],
+            'descripcion'    => $datos['descripcion'],
+            'fecha'          => now()->toDateString(),
         ]);
 
-        return redirect()->route('novedad.index')->with('success', 'Novedad registrada y auditada con éxito');
+        Sira::auditar('Registró novedad', $novedad->id_novedad);
+
+        return redirect()->route('novedad.index')->with('success', 'Novedad registrada con éxito');
     }
 
-    public function update(Request $request, $id)
+    public function gestionar($id)
     {
+        $usuario = Sira::usuarioActual();
+
+        if (!$usuario || !in_array($usuario->id_rol, self::ROLES_GESTION)) {
+            return back()->withErrors(['Solo Logística o Administración pueden gestionar novedades.']);
+        }
+
         $novedad = Novedad::findOrFail($id);
-        $novedad->update($request->all());
+        $novedad->update(['estado' => 'Gestionada']);
+        Sira::auditar('Gestionó novedad', $novedad->id_novedad);
 
-        Auditoria::create([
-            'codigo_auditoria'   => 'AUD-' . rand(100, 999),
-            'fecha_modificacion' => now()->toDateString(),
-            'campo_modificado'   => 'Editó novedad',
-            'idUsuario'          => $novedad->idUsuario,
-            'id_novedad'         => $novedad->id_novedad,
-        ]);
-
-        return redirect()->route('novedad.index')->with('success', 'Novedad actualizada y auditada con éxito');
-    }
-
-    public function destroy($id)
-    {
-        $novedad = Novedad::findOrFail($id);
-        $novedad->delete();
-        return redirect()->route('novedad.index')->with('success', 'Novedad eliminada con éxito');
+        return back()->with('success', 'Novedad marcada como gestionada');
     }
 }

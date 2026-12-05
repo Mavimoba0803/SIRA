@@ -9,5 +9,5 @@ class Novedad extends Model
     protected $table = 'novedad';
     protected $primaryKey = 'id_novedad';
     public $timestamps = false;
-    protected $fillable = ['estado', 'idUsuario', 'id_Arma', 'idTipo_novedad'];
+    protected $fillable = ['estado', 'idUsuario', 'id_Arma', 'idTipo_novedad', 'descripcion', 'fecha'];
 }
