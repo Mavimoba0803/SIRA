@@ -31,22 +31,45 @@ class Sira
         ]);
     }
 
-    /** Armas por ciudad con su estado de revista en el mes indicado. */
-    public static function armas($ciudadId, string $mes)
+    /**
+     * Guarda la "foto" del mes actual: en qué puesto está cada arma este mes y su revista.
+     * Solo toca las filas del mes actual; los meses anteriores quedan como estaban.
+     */
+    public static function sincronizar(): void
     {
-        [$anio, $m] = explode('-', $mes);
+        $mes = now()->format('Y-m');
 
-        return DB::table('arma')
-            ->join('puesto', 'puesto.idPuesto', '=', 'arma.id_puesto')
+        DB::statement(
+            "INSERT INTO inventario_armamento (mes, fecha, id_Arma, id_puesto, id_Revista)
+             SELECT ?, ?, a.idArma, a.id_puesto,
+                    (SELECT MAX(r.idRevista) FROM revista r
+                      WHERE r.id_arma = a.idArma AND DATE_FORMAT(r.fechahora_revista, '%Y-%m') = ?)
+               FROM arma a
+             ON DUPLICATE KEY UPDATE
+                    id_puesto  = VALUES(id_puesto),
+                    id_Revista = VALUES(id_Revista),
+                    fecha      = VALUES(fecha)",
+            [$mes, now()->toDateString(), $mes]
+        );
+    }
+
+    /** Inventario del mes: dónde estaba cada arma ese mes y si fue revisada. */
+    public static function armas($ciudadId, string $mes, $regionalId = null)
+    {
+        if ($mes === now()->format('Y-m')) {
+            self::sincronizar();
+        }
+
+        return DB::table('inventario_armamento as ia')
+            ->join('arma', 'arma.idArma', '=', 'ia.id_Arma')
+            ->join('puesto', 'puesto.idPuesto', '=', 'ia.id_puesto')
             ->join('cliente', 'cliente.idCliente', '=', 'puesto.id_cliente')
-            ->join('ciudad', 'ciudad.id_cliente', '=', 'cliente.idCliente')
+            ->join('ciudad', 'ciudad.id_Ciudad', '=', 'puesto.id_ciudad')
             ->leftJoin('tipo_arma', 'tipo_arma.idTipo_arma', '=', 'arma.id_Tipoarma')
-            ->leftJoin('revista', function ($j) use ($anio, $m) {
-                $j->on('revista.id_arma', '=', 'arma.idArma')
-                  ->whereYear('revista.fechahora_revista', $anio)
-                  ->whereMonth('revista.fechahora_revista', $m);
-            })
+            ->leftJoin('revista', 'revista.idRevista', '=', 'ia.id_Revista')
+            ->where('ia.mes', $mes)
             ->when($ciudadId, fn ($q) => $q->where('ciudad.id_Ciudad', $ciudadId))
+            ->when($regionalId, fn ($q) => $q->where('ciudad.id_regional', $regionalId))
             ->select(
                 'arma.idArma', 'arma.serial', 'arma.calibre',
                 'tipo_arma.nombre_Tipoarma as tipo',
@@ -62,7 +85,7 @@ class Sira
     }
 
     /** Revistas hechas en un mes (y ciudad opcional). */
-    public static function revistas($ciudadId, string $mes)
+    public static function revistas($ciudadId, string $mes, $regionalId = null)
     {
         [$anio, $m] = explode('-', $mes);
 
@@ -71,10 +94,11 @@ class Sira
             ->leftJoin('usuario', 'usuario.idUsuario', '=', 'revista.idusuario')
             ->leftJoin('puesto', 'puesto.idPuesto', '=', 'revista.id_puesto')
             ->leftJoin('cliente', 'cliente.idCliente', '=', 'puesto.id_cliente')
-            ->leftJoin('ciudad', 'ciudad.id_cliente', '=', 'cliente.idCliente')
+            ->leftJoin('ciudad', 'ciudad.id_Ciudad', '=', 'puesto.id_ciudad')
             ->whereYear('revista.fechahora_revista', $anio)
             ->whereMonth('revista.fechahora_revista', $m)
             ->when($ciudadId, fn ($q) => $q->where('ciudad.id_Ciudad', $ciudadId))
+            ->when($regionalId, fn ($q) => $q->where('ciudad.id_regional', $regionalId))
             ->select(
                 'revista.idRevista', 'revista.fechahora_revista', 'revista.aseo_arma',
                 'revista.municion', 'revista.observaciones', 'revista.impronta_img',

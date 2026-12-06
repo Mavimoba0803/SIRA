@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Arma;
 use App\Models\TipoArma;
 use App\Models\Auditoria;
+use App\Models\Ciudad;
 use App\Models\Cliente;
 use App\Models\Puesto;
+use App\Support\Sira;
 use Illuminate\Http\Request;
 
 class ArmaController extends Controller
@@ -18,8 +20,9 @@ class ArmaController extends Controller
             'arma'     => $arma,
             'error'    => $error,
             'tipos'    => TipoArma::all(),
-            'clientes' => Cliente::all(),
-            'puestos'  => Puesto::all(),
+            'clientes' => Cliente::orderBy('razon_social')->get(),
+            'ciudades' => Ciudad::orderBy('nombre_ciudad')->get(),
+            'puestos'  => Puesto::orderBy('nombre_puesto')->get(),
         ]);
     }
 
@@ -58,6 +61,7 @@ class ArmaController extends Controller
         ]);
 
         Arma::create($datos);
+        Sira::sincronizar();
         $this->auditar('Creó arma');
 
         return redirect()->route('arma.buscar', ['serial' => $datos['serial']])
@@ -76,6 +80,7 @@ class ArmaController extends Controller
         ]);
 
         $arma->update($datos);
+        Sira::sincronizar();
         $this->auditar('Editó arma');
 
         return redirect()->route('arma.buscar', ['serial' => $datos['serial']])
@@ -84,7 +89,12 @@ class ArmaController extends Controller
 
     public function destroy($id)
     {
-        Arma::findOrFail($id)->delete();
+        try {
+            Arma::findOrFail($id)->delete();
+        } catch (\Illuminate\Database\QueryException $e) {
+            return redirect()->route('arma.index')
+                ->withErrors(['No se puede eliminar: el arma tiene historial (inventario, revistas o novedades).']);
+        }
         $this->auditar('Eliminó arma');
 
         return redirect()->route('arma.index')->with('success', 'Arma eliminada con éxito');

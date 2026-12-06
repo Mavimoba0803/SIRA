@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Arma;
 use App\Models\Ciudad;
+use App\Models\Regional;
 use App\Models\Revista;
 use App\Support\Sira;
 use Illuminate\Http\Request;
@@ -22,14 +23,18 @@ class RevistaController extends Controller
     // Registrar: armas de la ciudad con su estado en el mes
     public function index(Request $request)
     {
+        $regionalId = $request->query('regional');
         $ciudadId = $request->query('ciudad');
         $mes = Sira::mes($request->query('mes'));
 
         return view('revista', [
-            'ciudades' => Ciudad::orderBy('nombre_ciudad')->get(),
+            'regionales' => Regional::orderBy('nombre_reg')->get(),
+            'regionalId' => $regionalId,
+            'ciudades' => Ciudad::when($regionalId, fn ($q) => $q->where('id_regional', $regionalId))
+                                ->orderBy('nombre_ciudad')->get(),
             'ciudadId' => $ciudadId,
             'mes'      => $mes,
-            'armas'    => Sira::armas($ciudadId, $mes),
+            'armas'    => Sira::armas($ciudadId, $mes, $regionalId),
             'esMesActual' => $mes === now()->format('Y-m'),
         ]);
     }
@@ -87,6 +92,7 @@ class RevistaController extends Controller
             'id_puesto'         => $arma->id_puesto,
         ]);
 
+        Sira::sincronizar();
         Sira::auditar('Registró revista');
 
         return redirect()->route('revista.index')->with('success', 'Revista registrada con éxito');
@@ -95,14 +101,18 @@ class RevistaController extends Controller
     // Consultar: revistas ya hechas
     public function consulta(Request $request)
     {
+        $regionalId = $request->query('regional');
         $ciudadId = $request->query('ciudad');
         $mes = Sira::mes($request->query('mes'));
 
         return view('revista_consulta', [
-            'ciudades' => Ciudad::orderBy('nombre_ciudad')->get(),
+            'regionales' => Regional::orderBy('nombre_reg')->get(),
+            'regionalId' => $regionalId,
+            'ciudades' => Ciudad::when($regionalId, fn ($q) => $q->where('id_regional', $regionalId))
+                                ->orderBy('nombre_ciudad')->get(),
             'ciudadId' => $ciudadId,
             'mes'      => $mes,
-            'revistas' => Sira::revistas($ciudadId, $mes),
+            'revistas' => Sira::revistas($ciudadId, $mes, $regionalId),
         ]);
     }
 }

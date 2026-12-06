@@ -9,5 +9,5 @@ class Puesto extends Model
     protected $table = 'puesto';
     protected $primaryKey = 'idPuesto';
     public $timestamps = false;
-    protected $fillable = ['nombre_puesto', 'ubicacion_puesto', 'id_cliente'];
+    protected $fillable = ['nombre_puesto', 'ubicacion_puesto', 'id_cliente', 'id_ciudad'];
 }

@@ -43,6 +43,10 @@
                             @endforeach
                         </select>
 
+                    @elseif(!empty($campo['auto']))
+                        <input type="text" id="{{ $campo['name'] }}" name="{{ $campo['name'] }}" value="{{ $valor }}"
+                               readonly placeholder="Se asigna automáticamente al guardar" style="background-color: #edf2f7;">
+
                     @elseif($i === 0)
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <input type="text" id="{{ $campo['name'] }}" name="{{ $campo['name'] }}" maxlength="{{ $campo['max'] ?? 100 }}"

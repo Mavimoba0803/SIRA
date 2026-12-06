@@ -9,5 +9,5 @@ class Ciudad extends Model
     protected $table = 'ciudad';
     protected $primaryKey = 'id_Ciudad';
     public $timestamps = false;
-    protected $fillable = ['codigo_ciudad', 'nombre_ciudad', 'id_cliente'];
+    protected $fillable = ['codigo_ciudad', 'nombre_ciudad', 'id_regional'];
 }

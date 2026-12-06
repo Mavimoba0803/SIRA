@@ -35,11 +35,14 @@ return [
         'tabla'    => 'puesto',
         'pk'       => 'idPuesto',
         'buscar'   => 'nombre_puesto',
+        'repetible' => true,
         'campos'   => [
             ['name' => 'nombre_puesto',    'label' => 'Nombre del puesto', 'max' => 20],
             ['name' => 'ubicacion_puesto', 'label' => 'Ubicación',         'max' => 50],
             ['name' => 'id_cliente',       'label' => 'Cliente',
              'select' => ['modelo' => Cliente::class, 'valor' => 'idCliente', 'texto' => 'razon_social']],
+            ['name' => 'id_ciudad',        'label' => 'Ciudad',
+             'select' => ['modelo' => Ciudad::class, 'valor' => 'id_Ciudad', 'texto' => 'nombre_ciudad']],
         ],
     ],
 
@@ -53,8 +56,8 @@ return [
         'campos'   => [
             ['name' => 'codigo_reg', 'label' => 'Código',          'max' => 5],
             ['name' => 'nombre_reg', 'label' => 'Nombre regional', 'max' => 60],
-            ['name' => 'id_ciudad',  'label' => 'Ciudad',
-             'select' => ['modelo' => Ciudad::class, 'valor' => 'id_Ciudad', 'texto' => 'nombre_ciudad']],
+            ['name' => 'codigo_desde', 'label' => 'Código inicial de ciudades (ej. 1000)', 'numerico' => true],
+            ['name' => 'codigo_hasta', 'label' => 'Código final de ciudades (ej. 1999)',   'numerico' => true],
         ],
     ],
 
@@ -64,12 +67,12 @@ return [
         'modelo'   => Ciudad::class,
         'tabla'    => 'ciudad',
         'pk'       => 'id_Ciudad',
-        'buscar'   => 'codigo_ciudad',
+        'buscar'   => 'nombre_ciudad',
         'campos'   => [
-            ['name' => 'codigo_ciudad', 'label' => 'Código',          'max' => 6],
-            ['name' => 'nombre_ciudad', 'label' => 'Nombre ciudad',   'max' => 80],
-            ['name' => 'id_cliente',    'label' => 'Cliente',
-             'select' => ['modelo' => Cliente::class, 'valor' => 'idCliente', 'texto' => 'razon_social']],
+            ['name' => 'nombre_ciudad', 'label' => 'Nombre ciudad', 'max' => 80],
+            ['name' => 'id_regional',   'label' => 'Regional',
+             'select' => ['modelo' => Regional::class, 'valor' => 'id_Regional', 'texto' => 'nombre_reg']],
+            ['name' => 'codigo_ciudad', 'label' => 'Código (se asigna solo)', 'auto' => true],
         ],
     ],
 

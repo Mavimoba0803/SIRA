@@ -38,7 +38,9 @@
 
             @php
                 $puestoSel  = old('id_puesto', $arma->id_puesto ?? null);
-                $clienteSel = optional($puestos->firstWhere('idPuesto', $puestoSel))->id_cliente;
+                $puestoObj  = $puestos->firstWhere('idPuesto', $puestoSel);
+                $clienteSel = optional($puestoObj)->id_cliente;
+                $ciudadSel  = optional($puestoObj)->id_ciudad;
                 $tipoSel    = old('id_Tipoarma', $arma->id_Tipoarma ?? null);
             @endphp
 
@@ -56,19 +58,17 @@
                 </div>
 
                 <div class="field">
-                    <label for="id_puesto">Puesto:</label>
-                    <select id="id_puesto" name="id_puesto" required>
-                        <option value="" disabled {{ $puestoSel ? '' : 'selected' }}>Seleccione un puesto</option>
-                        @foreach($puestos as $puesto)
-                            <option value="{{ $puesto->idPuesto }}" {{ $puestoSel == $puesto->idPuesto ? 'selected' : '' }}>
-                                {{ $puesto->nombre_puesto }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <label for="id_ciudad">Ciudad:</label>
+                    <select id="id_ciudad" name="id_ciudad"></select>
                 </div>
             </div>
 
             <div class="form-row form-row--dos">
+                <div class="field">
+                    <label for="id_puesto">Puesto:</label>
+                    <select id="id_puesto" name="id_puesto" required></select>
+                </div>
+
                 <div class="field">
                     <label for="tipo_arma">Tipo de arma:</label>
                     <select id="tipo_arma" name="id_Tipoarma" required>
@@ -80,7 +80,9 @@
                         @endforeach
                     </select>
                 </div>
+            </div>
 
+            <div class="form-row form-row--dos">
                 <div class="field">
                     <label for="calibre">Calibre:</label>
                     <input type="text" id="calibre" name="calibre" maxlength="5" placeholder="Ej: 9mm"
@@ -102,6 +104,7 @@
                 <tr>
                     <th>Serial</th>
                     <th>Cliente</th>
+                    <th>Ciudad</th>
                     <th>Puesto</th>
                     <th>Tipo de arma</th>
                     <th>Calibre</th>
@@ -113,13 +116,14 @@
                     <tr>
                         <td>{{ $a->serial }}</td>
                         <td>{{ $clientes->firstWhere('idCliente', optional($p)->id_cliente)->razon_social ?? '-' }}</td>
+                        <td>{{ $ciudades->firstWhere('id_Ciudad', optional($p)->id_ciudad)->nombre_ciudad ?? '-' }}</td>
                         <td>{{ optional($p)->nombre_puesto ?? '-' }}</td>
                         <td>{{ $tipos->firstWhere('idTipo_arma', $a->id_Tipoarma)->nombre_Tipoarma ?? '-' }}</td>
                         <td>{{ $a->calibre }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="text-center">Aún no hay resultados</td>
+                        <td colspan="6" class="text-center">Aún no hay resultados</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -131,6 +135,67 @@
 <script>
     const form = document.getElementById('formArmamento');
     const metodo = document.getElementById('metodo');
+
+    // ---- Filtros en cadena: Cliente -> Ciudad -> Puesto ----
+    @php
+        $listaPuestos = $puestos->map(fn ($p) => [
+            'id' => $p->idPuesto, 'nombre' => $p->nombre_puesto,
+            'cliente' => $p->id_cliente, 'ciudad' => $p->id_ciudad,
+        ])->values();
+        $listaCiudades = $ciudades->map(fn ($c) => ['id' => $c->id_Ciudad, 'nombre' => $c->nombre_ciudad])->values();
+    @endphp
+    const puestos  = @json($listaPuestos);
+    const ciudades = @json($listaCiudades);
+    const inicial  = { ciudad: @json($ciudadSel), puesto: @json($puestoSel) };
+
+    const selCliente = document.getElementById('id_cliente');
+    const selCiudad  = document.getElementById('id_ciudad');
+    const selPuesto  = document.getElementById('id_puesto');
+
+    function opcion(valor, texto, marcada) {
+        const o = document.createElement('option');
+        o.value = valor;
+        o.textContent = texto;
+        if (marcada) o.selected = true;
+        return o;
+    }
+
+    function reiniciar(select, texto) {
+        select.innerHTML = '';
+        const o = opcion('', texto, true);
+        o.disabled = true;
+        select.appendChild(o);
+    }
+
+    function llenarCiudades(ciudadSel) {
+        const cliente = selCliente.value;
+        reiniciar(selPuesto, 'Seleccione primero la ciudad');
+
+        if (!cliente) {
+            reiniciar(selCiudad, 'Seleccione primero un cliente');
+            return;
+        }
+
+        const ids = [...new Set(puestos.filter(p => String(p.cliente) === cliente).map(p => String(p.ciudad)))];
+        const lista = ciudades.filter(c => ids.includes(String(c.id)));
+
+        reiniciar(selCiudad, lista.length ? 'Seleccione una ciudad' : 'Este cliente no tiene puestos');
+        lista.forEach(c => selCiudad.appendChild(opcion(c.id, c.nombre, String(c.id) === String(ciudadSel))));
+    }
+
+    function llenarPuestos(puestoSel) {
+        const lista = puestos.filter(p =>
+            String(p.cliente) === selCliente.value && String(p.ciudad) === selCiudad.value);
+
+        reiniciar(selPuesto, lista.length ? 'Seleccione un puesto' : 'Sin puestos en esta ciudad');
+        lista.forEach(p => selPuesto.appendChild(opcion(p.id, p.nombre, String(p.id) === String(puestoSel))));
+    }
+
+    selCliente.addEventListener('change', () => llenarCiudades(null));
+    selCiudad.addEventListener('change', () => llenarPuestos(null));
+
+    llenarCiudades(inicial.ciudad);
+    if (selCiudad.value) llenarPuestos(inicial.puesto);
 
     // Buscar
     document.getElementById('btnBuscar').addEventListener('click', function () {

@@ -20,6 +20,19 @@
             </ul>
         @endif
         <form method="get" action="{{ route('inventario.index') }}" class="user-form">
+            <div class="form-row">
+                <div class="field">
+                    <label for="regional">Regional:</label>
+                    <select id="regional" name="regional" onchange="document.getElementById('ciudad').value=''; this.form.submit();">
+                        <option value="">Todas</option>
+                        @foreach($regionales as $re)
+                            <option value="{{ $re->id_Regional }}" {{ (string) $regionalId === (string) $re->id_Regional ? 'selected' : '' }}>
+                                {{ $re->nombre_reg }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
             <div class="form-row form-row--dos">
                 <div class="field">
                     <label for="ciudad">Ciudad:</label>
